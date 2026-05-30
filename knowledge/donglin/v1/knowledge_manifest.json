@@ -1,0 +1,18 @@
+{
+  "id": "donglin/v1",
+  "name": "东林所审计底稿自动填写知识库",
+  "description": "东林所底稿模板、审计流程、执行规范、模板目录、文档模板目录和类型分析的版本化入口。",
+  "files": {
+    "agent_knowledge": "../../../outputs/audit_workpaper_kb/audit_workpaper_agent_knowledge.json",
+    "template_sheet_catalog": "../../../outputs/audit_workpaper_kb/template_sheet_catalog.json",
+    "template_cell_mapping": "template_cell_mapping.json",
+    "template_file_inventory": "../../../outputs/audit_workpaper_kb/template2_file_inventory.json",
+    "document_template_catalog": "../../../outputs/audit_workpaper_kb/document_template_catalog.json",
+    "template_type_analysis": "../../../outputs/audit_workpaper_kb/audit_template_type_analysis.json",
+    "supplemental_knowledge": "supplemental_knowledge.json",
+    "evaluation_metrics": "evaluation_metrics.json",
+    "donglin_rule_inventory": "donglin_rule_inventory.json",
+    "donglin_rule_coverage_metrics": "donglin_rule_coverage_metrics.json",
+    "workflow_definition": "../../../agents/donglin/workflow_definition.json"
+  }
+}

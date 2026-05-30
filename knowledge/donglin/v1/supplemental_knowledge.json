@@ -1,0 +1,86 @@
+{
+  "id": "donglin/v1/supplemental_knowledge",
+  "version": "0.1",
+  "description": "用户补充提供的东林所知识抽取文件，用于增强模板路由、未审数填写、索引体系、逐列填表、VBA勾稽关系理解。",
+  "documents": [
+    {
+      "key": "work_logic_unaudited_flow",
+      "title": "东林审计工作系统_工作逻辑与未审数填写流程",
+      "path": "source_docs/东林审计工作系统_工作逻辑与未审数填写流程(2).md",
+      "knowledge_domains": [
+        "workflow",
+        "km_mapping",
+        "unaudited_amount_distribution",
+        "z9_tie_out",
+        "z6_adjustment"
+      ]
+    },
+    {
+      "key": "index_system_analysis",
+      "title": "东林审计工作系统_索引体系分析报告",
+      "path": "source_docs/东林审计工作系统_索引体系分析报告(2).md",
+      "knowledge_domains": [
+        "template_routing",
+        "index_system",
+        "account_to_sheet_mapping",
+        "sheet_family"
+      ]
+    },
+    {
+      "key": "column_fill_guide",
+      "title": "东林底稿逐列填表指南_完整版",
+      "path": "source_docs/东林底稿逐列填表指南_完整版.md",
+      "knowledge_domains": [
+        "column_mapping",
+        "field_source",
+        "manual_confirmation",
+        "formula_protection",
+        "tie_out"
+      ]
+    },
+    {
+      "key": "vba_tie_out_complete",
+      "title": "东林操作系统_VBA与勾稽关系全集",
+      "path": "source_docs/东林操作系统_VBA与勾稽关系全集(2).md",
+      "knowledge_domains": [
+        "vba_distribution",
+        "date_distribute",
+        "self_check",
+        "formula_tie_out",
+        "z9_z6_zk3_flow"
+      ]
+    }
+  ],
+  "extracted_rules": [
+    {
+      "id": "km_to_workpaper_distribution",
+      "source_doc": "work_logic_unaudited_flow",
+      "rule_type": "data_distribution",
+      "summary": "KM 表 B/C/D/E/F/G 列承接客户科目余额表，H/I/J/K 为预置映射；系统按 H 列审核表名把期初、借方、贷方、期末未审数分配到对应底稿。"
+    },
+    {
+      "id": "z9_workpaper_tie_out",
+      "source_doc": "vba_tie_out_complete",
+      "rule_type": "tie_out",
+      "summary": "Z9 B/C 列引用各科目底稿期初/期末未审数，D/E 列按 Z6 调整分录 SUMIF，F=C+D-E，H/I 为底稿回勾校验。"
+    },
+    {
+      "id": "date_distribute_vba",
+      "source_doc": "vba_tie_out_complete",
+      "rule_type": "vba_distribution",
+      "summary": "Date_Distribute 将辅系统导出的 KM 数据分发至 A/B/C/D 审计底稿固定单元格或明细区域。"
+    },
+    {
+      "id": "sheet_index_family",
+      "source_doc": "index_system_analysis",
+      "rule_type": "template_routing",
+      "summary": "A 系列资产、B 系列负债、C 系列权益、D 系列损益、X/Y/Z 阶段类、S/G/H 税务鉴证类共同构成索引体系；科目代码决定底稿路由。"
+    },
+    {
+      "id": "formula_protection_column_policy",
+      "source_doc": "column_fill_guide",
+      "rule_type": "write_policy",
+      "summary": "逐列填表指南区分账套导入、手工填入、公式自动、需要核查、勾稽关联；公式区原则上不手改。"
+    }
+  ]
+}

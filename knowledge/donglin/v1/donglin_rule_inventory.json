@@ -1,0 +1,77 @@
+{
+  "id": "donglin/v1/donglin_rule_inventory",
+  "version": "0.1",
+  "description": "东林所规则覆盖评价的稳定分母。该文件不评价结果是否正确，只定义 agent 应覆盖哪些东林规则对象。",
+  "expected_counts": {
+    "source_files": 8,
+    "supplemental_documents": 4,
+    "supplemental_extracted_rules": 5,
+    "flow_steps": 16,
+    "audit_cycles": 7,
+    "materials": 28,
+    "reclassification_rules": 4,
+    "workflow_steps": 8,
+    "confirmation_triggers": 4,
+    "validation_suite_checks": 4,
+    "evidence_requirements": 31
+  },
+  "workflow_step_keys": [
+    "project_intake",
+    "ledger_normalize",
+    "template_route",
+    "workpaper_fill",
+    "calculation_check",
+    "evidence_request",
+    "incremental_update",
+    "closing_review"
+  ],
+  "confirmation_topics": [
+    "会计政策",
+    "重要性水平",
+    "抽凭策略",
+    "往来工商核查"
+  ],
+  "validation_check_keys": [
+    "journal_debit_credit_balance",
+    "period_debit_credit_balance",
+    "workpaper_detail_to_audit_schedule",
+    "formula_protection"
+  ],
+  "rule_domains": [
+    {
+      "id": "workflow",
+      "name": "东林审计流程",
+      "required_objects": ["flow_steps", "workflow_steps", "confirmation_triggers"]
+    },
+    {
+      "id": "template_routing",
+      "name": "模板路由规则",
+      "required_objects": ["template_sheet_catalog", "account_to_sheet_rules", "dynamic_sheet_rules"]
+    },
+    {
+      "id": "cell_mapping",
+      "name": "单元格/区域映射规则",
+      "required_objects": ["metadata_cells", "writable_ranges", "formula_ranges", "conclusion_ranges"]
+    },
+    {
+      "id": "audit_calculation",
+      "name": "审计勾稽和测算规则",
+      "required_objects": ["validation_suite_checks", "template_formulas", "reclassification_rules"]
+    },
+    {
+      "id": "evidence",
+      "name": "证据资料规则",
+      "required_objects": ["materials", "evidence_requirements", "evidence_matching_keywords"]
+    },
+    {
+      "id": "human_confirmation",
+      "name": "人工确认规则",
+      "required_objects": ["confirmation_triggers", "blocking_rules", "decision_trace"]
+    },
+    {
+      "id": "incremental_update",
+      "name": "增量资料更新规则",
+      "required_objects": ["incremental_policy", "audit_trail_fields", "affected_scope"]
+    }
+  ]
+}

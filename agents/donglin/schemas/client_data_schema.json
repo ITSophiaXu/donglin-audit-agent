@@ -1,0 +1,14 @@
+{
+  "trial_balance": {
+    "required": ["account_code", "account_name"],
+    "optional": ["opening_balance", "debit_amount", "credit_amount", "ending_balance"]
+  },
+  "journal_entries": {
+    "required": ["date", "voucher_no", "summary", "account_code", "account_name", "debit", "credit"],
+    "optional": ["direction", "amount", "counterparty", "auxiliary_name"]
+  },
+  "auxiliary_ledger": {
+    "required": ["account_name", "auxiliary_name", "ending_balance"],
+    "optional": ["opening_balance", "debit_amount", "credit_amount", "aging_bucket", "business_reason"]
+  }
+}

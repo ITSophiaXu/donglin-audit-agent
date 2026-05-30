@@ -1,0 +1,523 @@
+{
+  "id": "donglin/v1/evaluation_metrics",
+  "name": "东林底稿 Agent 完整验收指标",
+  "version": "2026-05-30",
+  "description": "完整 48 项指标，用于衡量 agent 是否达到：账套标准化、模板路由、审计规则执行、证据状态管理、人工确认工作流，并且底稿质量接近 golden set。不能自动判断的指标必须输出 needs_labels 或 not_available。",
+  "status_meaning": {
+    "pass": "已自动计算且达到目标。",
+    "fail": "已自动计算但未达到目标。",
+    "not_available": "理论上可由运行日志或系统状态计算，但当前运行没有足够日志/数据。",
+    "needs_labels": "必须先提供人工标准/golden labels，当前仅靠 workbook 或现有日志不能严谨判断。"
+  },
+  "levels": {
+    "P0": "系统不乱写：年度正确、模板安全、写入唯一、落点合理。",
+    "P1": "账套能支撑主要底稿：KM 和重点科目金额接近人工底稿。",
+    "P2": "审计流程可闭环：规则、证据、人工确认可执行并留痕。",
+    "P3": "接近人工 golden：sheet、单元格、金额、动态表和差异解释接近人工底稿。"
+  },
+  "metrics": [
+    {
+      "id": "ledger.parse_success_rate",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "账套解析成功率",
+      "description": ".ecpa、Excel、CSV 等账套文件能否成功解析。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "ledger.electronic_ledger_source_read_coverage_rate",
+      "group": "账套标准化",
+      "level": "P0",
+      "name": "客户电子账套源文件读取完整度",
+      "description": "客户电子账套包中可作为账套来源的非空 .ecpa、Excel、CSV、TXT 文件，有多少被解析并进入标准化流程。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["normalized/ledger_source_inventory.json"]
+    },
+    {
+      "id": "ledger.period_identification_accuracy",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "会计期间识别准确率",
+      "description": "能否正确识别年度、月份、期初、期末。",
+      "target": ">=0.99",
+      "unit": "ratio",
+      "requires": ["period_golden_labels.json"]
+    },
+    {
+      "id": "ledger.account_standardization_coverage_rate",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "科目标准化覆盖率",
+      "description": "原始科目能否映射到标准科目/东林模板科目。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["account_mapping_golden.json"]
+    },
+    {
+      "id": "ledger.leaf_account_identification_accuracy",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "叶子科目识别准确率",
+      "description": "能否区分汇总科目和明细科目。",
+      "target": ">=0.98",
+      "unit": "ratio",
+      "requires": ["account_mapping_golden.json"]
+    },
+    {
+      "id": "ledger.balance_direction_accuracy",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "借贷方向/余额方向正确率",
+      "description": "科目余额方向是否正确归一。",
+      "target": ">=0.99",
+      "unit": "ratio",
+      "requires": ["account_mapping_golden.json"]
+    },
+    {
+      "id": "ledger.trial_balance_consistency_rate",
+      "group": "账套标准化",
+      "level": "P1",
+      "name": "试算平衡一致性",
+      "description": "资产=负债+权益、借贷发生额平衡，差异为 0 或可解释。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "ledger.data_lineage_coverage_rate",
+      "group": "账套标准化",
+      "level": "P2",
+      "name": "数据血缘覆盖率",
+      "description": "标准化后的金额能否追溯到原始文件/表/行/字段。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["ledger_lineage_log.json"]
+    },
+    {
+      "id": "routing.required_template_identification_accuracy",
+      "group": "模板路由",
+      "level": "P2",
+      "name": "应填模板识别准确率",
+      "description": "应该生成/填写哪些底稿 sheet。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["route_golden_labels.json"]
+    },
+    {
+      "id": "routing.unrequired_template_false_positive_rate",
+      "group": "模板路由",
+      "level": "P2",
+      "name": "不应填模板误触率",
+      "description": "不该填的 sheet 是否被错误写入。",
+      "target": "<=0.02",
+      "unit": "ratio",
+      "requires": ["route_golden_labels.json"]
+    },
+    {
+      "id": "routing.dynamic_sheet_generation_accuracy",
+      "group": "模板路由",
+      "level": "P3",
+      "name": "动态 sheet 生成准确率",
+      "description": "函证、替代测试、抽样明细等复制页数量是否正确。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "routing.template_version_identification_accuracy",
+      "group": "模板路由",
+      "level": "P1",
+      "name": "模板版本识别准确率",
+      "description": "能否识别使用模板1/模板2/项目模板。",
+      "target": ">=1.00",
+      "unit": "ratio",
+      "requires": ["template_version_labels.json"]
+    },
+    {
+      "id": "routing.account_to_sheet_accuracy",
+      "group": "模板路由",
+      "level": "P2",
+      "name": "科目到 sheet 路由准确率",
+      "description": "如货币资金到 A1/A1-2，应付账款到 B6/B6-2。",
+      "target": ">=0.98",
+      "unit": "ratio",
+      "requires": ["route_golden_labels.json"]
+    },
+    {
+      "id": "routing.explainability_rate",
+      "group": "模板路由",
+      "level": "P2",
+      "name": "路由可解释率",
+      "description": "每个 sheet 为什么被选中有证据说明。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["route_decision_log.json"]
+    },
+    {
+      "id": "writing.unique_target_cell_rate",
+      "group": "单元格/区域填写",
+      "level": "P0",
+      "name": "写入唯一单元格占比",
+      "description": "避免反复覆盖同一格。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "writing.legal_region_landing_rate",
+      "group": "单元格/区域填写",
+      "level": "P0",
+      "name": "写入落在合法区域比例",
+      "description": "是否写在模板允许区域。",
+      "target": ">=0.98",
+      "unit": "ratio",
+      "requires": ["template_cell_mapping.json"]
+    },
+    {
+      "id": "writing.golden_nonblank_landing_rate",
+      "group": "单元格/区域填写",
+      "level": "P0",
+      "name": "写入落在 golden 非空区域比例",
+      "description": "与人工底稿位置接近程度。",
+      "target": ">=0.85",
+      "unit": "ratio"
+    },
+    {
+      "id": "writing.formula_protection_rate",
+      "group": "单元格/区域填写",
+      "level": "P0",
+      "name": "模板原有公式保护率",
+      "description": "不覆盖公式/标题/说明文字。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "writing.merged_cell_safety_rate",
+      "group": "单元格/区域填写",
+      "level": "P0",
+      "name": "合并单元格安全率",
+      "description": "不写坏合并区域。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "writing.required_field_completion_rate",
+      "group": "单元格/区域填写",
+      "level": "P2",
+      "name": "必填字段完成率",
+      "description": "需要填的关键字段是否完成。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["required_fields_by_sheet.json"]
+    },
+    {
+      "id": "writing.cell_lineage_coverage_rate",
+      "group": "单元格/区域填写",
+      "level": "P2",
+      "name": "单元格血缘覆盖率",
+      "description": "每个写入值能追溯来源和规则。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "rules.tie_out_execution_coverage_rate",
+      "group": "审计规则执行",
+      "level": "P2",
+      "name": "勾稽规则执行覆盖率",
+      "description": "模板内外勾稽关系是否被检查。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "rules.tie_out_pass_rate",
+      "group": "审计规则执行",
+      "level": "P2",
+      "name": "勾稽通过率",
+      "description": "已执行规则中通过的比例，失败需解释。",
+      "target": ">=0.98",
+      "unit": "ratio"
+    },
+    {
+      "id": "rules.formula_consistency_rate",
+      "group": "审计规则执行",
+      "level": "P2",
+      "name": "计算公式一致率",
+      "description": "agent 计算结果与模板/golden 一致。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "rules.materiality_risk_execution_rate",
+      "group": "审计规则执行",
+      "level": "P2",
+      "name": "重要性水平/风险规则执行率",
+      "description": "是否执行东林所要求的判断规则。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["audit_rule_golden_labels.json"]
+    },
+    {
+      "id": "rules.anomaly_detection_recall_rate",
+      "group": "审计规则执行",
+      "level": "P2",
+      "name": "异常识别召回率",
+      "description": "能否发现负数、异常波动、重分类等问题。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["audit_rule_golden_labels.json"]
+    },
+    {
+      "id": "rules.audit_conclusion_explainability_rate",
+      "group": "审计规则执行",
+      "level": "P3",
+      "name": "审计结论可解释率",
+      "description": "结论是否能说明依据、来源、规则。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["conclusion_golden_labels.json"]
+    },
+    {
+      "id": "evidence.client_file_classification_accuracy",
+      "group": "证据状态管理",
+      "level": "P2",
+      "name": "客户资料识别率",
+      "description": "客户提供文件能否分类为银行、税务、合同等证据。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["evidence_golden_labels.json"]
+    },
+    {
+      "id": "evidence.account_linkage_accuracy",
+      "group": "证据状态管理",
+      "level": "P2",
+      "name": "证据到科目关联率",
+      "description": "证据能否关联到对应底稿/科目/程序。",
+      "target": ">=0.85",
+      "unit": "ratio",
+      "requires": ["evidence_golden_labels.json"]
+    },
+    {
+      "id": "evidence.usage_record_completeness_rate",
+      "group": "证据状态管理",
+      "level": "P2",
+      "name": "证据使用记录完整率",
+      "description": "哪些文件被读取、引用、未使用有记录。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "evidence.missing_evidence_recall_rate",
+      "group": "证据状态管理",
+      "level": "P2",
+      "name": "缺失证据识别率",
+      "description": "缺银行对账单、函证、合同等能否标记。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["evidence_golden_labels.json"]
+    },
+    {
+      "id": "evidence.status_accuracy",
+      "group": "证据状态管理",
+      "level": "P2",
+      "name": "证据状态准确率",
+      "description": "pending / used / insufficient / rejected 等状态准确。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["evidence_golden_labels.json"]
+    },
+    {
+      "id": "evidence.lineage_traceability_rate",
+      "group": "证据状态管理",
+      "level": "P3",
+      "name": "证据血缘可追溯率",
+      "description": "底稿值能追溯到证据文件、页、表、单元格。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["evidence_cell_lineage_labels.json"]
+    },
+    {
+      "id": "confirmation.required_item_recall_rate",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "人工确认项召回率",
+      "description": "需要人工判断的事项是否都提出。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["confirmation_golden_labels.json"]
+    },
+    {
+      "id": "confirmation.low_value_item_rate",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "低价值确认项比例",
+      "description": "不必要打扰审计师的问题比例。",
+      "target": "<=0.20",
+      "unit": "ratio",
+      "requires": ["confirmation_golden_labels.json"]
+    },
+    {
+      "id": "confirmation.item_structure_rate",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "确认项结构化率",
+      "description": "每个确认项包含原因、影响、建议选项。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "confirmation.resume_success_rate",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "确认后可续跑率",
+      "description": "人工确认后 agent 能继续执行并更新底稿。",
+      "target": ">=0.95",
+      "unit": "ratio",
+      "requires": ["confirmation_resume_log.json"]
+    },
+    {
+      "id": "confirmation.decision_trace_rate",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "确认决策留痕率",
+      "description": "人工选择、时间、影响范围有记录。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "confirmation.unconfirmed_blocking_accuracy",
+      "group": "人工确认工作流",
+      "level": "P2",
+      "name": "未确认事项阻断准确率",
+      "description": "高风险未确认时是否暂停而不是乱填。",
+      "target": ">=1.00",
+      "unit": "ratio",
+      "requires": ["confirmation_golden_labels.json"]
+    },
+    {
+      "id": "golden.sheet_quantity_consistency_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "sheet 数量一致率",
+      "description": "agent 生成 sheet 与 golden 数量是否一致。",
+      "target": ">=0.98",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.priority_sheet_coverage_rate",
+      "group": "Golden 接近度",
+      "level": "P2",
+      "name": "重点 sheet 覆盖率",
+      "description": "现金银行、往来、收入、成本等关键表是否生成。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.nonempty_cell_recall_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "非空单元格召回率",
+      "description": "golden 非空单元格中 agent 也填了多少。",
+      "target": ">=0.85",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.nonempty_cell_precision_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "非空单元格精确率",
+      "description": "agent 填的单元格中 golden 也非空多少。",
+      "target": ">=0.85",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.amount_field_numeric_match_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "金额字段数值一致率",
+      "description": "金额与 golden 一致或误差极小。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.numeric_cell_accuracy_rate",
+      "group": "Golden 接近度",
+      "level": "P2",
+      "name": "数字单元格准确率",
+      "description": "共同位置均为数字的单元格中，agent 与 golden 数值一致或误差极小的比例。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.numeric_cell_recall_rate",
+      "group": "Golden 接近度",
+      "level": "P2",
+      "name": "数字单元格召回率",
+      "description": "golden 数字单元格中，agent 在同一位置也填入数字的比例。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.numeric_cell_precision_rate",
+      "group": "Golden 接近度",
+      "level": "P2",
+      "name": "数字单元格精确率",
+      "description": "agent 数字单元格中，有多少落在 golden 数字单元格位置。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.material_numeric_accuracy_rate",
+      "group": "Golden 接近度",
+      "level": "P1",
+      "name": "重点底稿数字准确率",
+      "description": "现金银行、往来等重点 sheet 的共同数字单元格准确率。",
+      "target": ">=0.98",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.priority_amount_diff_rate",
+      "group": "Golden 接近度",
+      "level": "P1",
+      "name": "重点科目金额差异率",
+      "description": "现金银行、应付、其他应付等金额差异。",
+      "target": "<=0.01",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.text_field_match_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "文本字段一致率",
+      "description": "科目名、客户名、说明、结论等。",
+      "target": ">=0.85",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.km_primary_field_match_rate",
+      "group": "Golden 接近度",
+      "level": "P1",
+      "name": "KM sheet 主要字段匹配率",
+      "description": "科目编码、名称、期初、借贷、期末。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "golden.dynamic_sheet_object_consistency_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "动态 sheet 对象一致率",
+      "description": "函证对象、替代测试对象、抽样对象。",
+      "target": ">=0.90",
+      "unit": "ratio",
+      "requires": ["dynamic_sheet_object_labels.json"]
+    },
+    {
+      "id": "golden.explainable_difference_rate",
+      "group": "Golden 接近度",
+      "level": "P3",
+      "name": "人工底稿差异可解释率",
+      "description": "与 golden 不一致的地方能说明原因。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    }
+  ]
+}

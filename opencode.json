@@ -1,0 +1,61 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openai-codex": {
+      "npm": "@ai-sdk/openai",
+      "name": "OpenAI Codex API",
+      "options": {
+        "baseURL": "https://api.openai.com/v1",
+        "apiKey": "{env:OPENAI_API_KEY}"
+      },
+      "models": {
+        "gpt-5.2-codex": {
+          "name": "GPT-5.2 Codex"
+        },
+        "gpt-5.1-codex": {
+          "name": "GPT-5.1 Codex"
+        },
+        "gpt-5.1-codex-mini": {
+          "name": "GPT-5.1 Codex mini"
+        }
+      }
+    },
+    "moonshot": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Moonshot AI / Kimi",
+      "options": {
+        "baseURL": "https://api.moonshot.cn/v1",
+        "apiKey": "{env:MOONSHOT_API_KEY}"
+      },
+      "models": {
+        "kimi-k2.6": {
+          "name": "Kimi K2.6"
+        },
+        "kimi-k2.5": {
+          "name": "Kimi K2.5"
+        },
+        "moonshot-v1-128k": {
+          "name": "Moonshot v1 128k"
+        }
+      }
+    }
+  },
+  "agent": {
+    "donglin-workpaper": {
+      "description": "东林审计底稿自动填写执行代理：读取账套标准化结果、模板路由、审计规则、证据状态和人工确认队列，生成下一步底稿自动化执行方案。",
+      "mode": "all",
+      "prompt": "{file:./agents/donglin/prompts/opencode_workpaper_task.md}",
+      "permission": {
+        "read": "allow",
+        "list": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "edit": "ask",
+        "bash": "allow",
+        "external_directory": "ask",
+        "webfetch": "deny",
+        "websearch": "deny"
+      }
+    }
+  }
+}

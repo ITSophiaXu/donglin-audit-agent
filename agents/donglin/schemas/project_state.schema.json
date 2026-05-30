@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DonglinProjectState",
+  "type": "object",
+  "required": ["project_id", "workspace_path", "knowledge_version", "status"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "workspace_path": {"type": "string"},
+    "knowledge_version": {"type": "string"},
+    "status": {"type": "string"},
+    "accounting_standard": {"type": ["string", "null"]},
+    "period_start": {"type": ["string", "null"]},
+    "period_end": {"type": ["string", "null"]}
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "key": "journal_debit_credit_balance",
+      "description": "序时账借方发生额合计应等于贷方发生额合计",
+      "severity": "high"
+    },
+    {
+      "key": "period_debit_credit_balance",
+      "description": "科目余额表本期借方发生额合计应等于贷方发生额合计",
+      "severity": "high"
+    },
+    {
+      "key": "workpaper_detail_to_audit_schedule",
+      "description": "明细表合计应勾稽至审定表未审数或审定数",
+      "severity": "high"
+    },
+    {
+      "key": "formula_protection",
+      "description": "公式区不得被硬编码覆盖",
+      "severity": "high"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DonglinTemplateCellMapping",
+  "type": "object",
+  "required": ["version", "generated_at", "summary", "sheets"],
+  "properties": {
+    "version": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "method": {"type": "string"},
+    "summary": {"type": "object"},
+    "field_dictionary": {"type": "object"},
+    "metadata_dictionary": {"type": "object"},
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["template_source", "sheet", "workpaper_type", "writable_ranges", "formula_ranges"],
+        "properties": {
+          "template_source": {"type": "string"},
+          "file_type": {"type": "string"},
+          "sheet": {"type": ["string", "null"]},
+          "workpaper_type": {"type": "string"},
+          "dimensions": {"type": "object"},
+          "metadata_cells": {"type": "array"},
+          "header_rows": {"type": "array"},
+          "data_regions": {"type": "array"},
+          "writable_ranges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "range", "action", "confidence"],
+              "properties": {
+                "field": {"type": "string"},
+                "range": {"type": "string"},
+                "header": {"type": "string"},
+                "action": {
+                  "type": "string",
+                  "enum": ["write_allowed", "write_if_source_available", "review_before_write", "formula_protected_no_write"]
+                },
+                "confidence": {"type": "number"},
+                "formula_overlap_count": {"type": "integer"},
+                "formula_overlap_ratio": {"type": "number"}
+              }
+            }
+          },
+          "formula_ranges": {"type": "array"},
+          "conclusion_ranges": {"type": "array"},
+          "merged_ranges": {"type": "array"},
+          "confidence": {"type": "number"},
+          "notes": {"type": "array"}
+        }
+      }
+    }
+  }
+}

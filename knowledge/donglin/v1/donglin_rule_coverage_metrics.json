@@ -1,0 +1,268 @@
+{
+  "id": "donglin/v1/donglin_rule_coverage_metrics",
+  "version": "0.1",
+  "description": "用于多次 evaluate/track 东林所规则从资料抽取、结构化到执行落地的覆盖情况。status 使用 pass/fail/not_available/needs_labels/tracked。",
+  "metrics": [
+    {
+      "id": "donglin_coverage.source_file_availability_rate",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "源资料可用率",
+      "description": "底稿流程、工作流说明、模板1、模板2是否仍可访问。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.flow_step_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "流程步骤抽取覆盖率",
+      "description": "底稿业务流程中的步骤是否被抽取为知识对象。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.supplemental_knowledge_availability_rate",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "补充知识文件可用率",
+      "description": "用户补充的工作逻辑、索引体系、逐列填表、VBA勾稽文件是否可访问。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.supplemental_rule_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P1",
+      "name": "补充知识规则抽取覆盖率",
+      "description": "补充文件中的核心规则是否沉淀成 extracted_rules。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.audit_cycle_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "七大循环抽取覆盖率",
+      "description": "采购、工薪、生产、销售、筹资投资、长期资产、货币资金等循环是否完整抽取。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.material_requirement_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P1",
+      "name": "资料清单抽取覆盖率",
+      "description": "东林资料清单是否抽取成可检索材料需求。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.reclassification_rule_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P1",
+      "name": "重分类规则抽取覆盖率",
+      "description": "往来负数重分类、并户等规则是否抽取。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.template_catalog_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "模板目录抽取覆盖率",
+      "description": "模板 sheet 目录是否与知识库记录数一致。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.template_type_classification_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P1",
+      "name": "模板类型分类覆盖率",
+      "description": "模板记录是否被分类为计算/搬运/程序证据/系统映射等类型。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.cell_mapping_sheet_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "单元格映射 sheet 覆盖率",
+      "description": "模板 sheet 是否生成 cell-level mapping。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.formula_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P1",
+      "name": "模板公式抽取覆盖率",
+      "description": "含公式的模板 sheet 是否被识别出公式区域。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.writable_region_extraction_coverage",
+      "group": "东林规则抽取覆盖",
+      "level": "P0",
+      "name": "可写区域抽取覆盖率",
+      "description": "模板 sheet 是否识别出可写区域或公式保护区域。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.workflow_rule_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P0",
+      "name": "工作流规则结构化覆盖率",
+      "description": "东林流程是否结构化为 workflow_definition 步骤。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.route_condition_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P1",
+      "name": "科目到模板规则结构化覆盖率",
+      "description": "每个审计循环是否有 accounts 与 workpapers 映射。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.procedure_rule_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P1",
+      "name": "审计程序规则结构化覆盖率",
+      "description": "每个审计循环是否有 tests 审计程序规则。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.vouching_rule_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P2",
+      "name": "抽凭规则结构化覆盖率",
+      "description": "每个审计循环是否有 vouching 抽凭策略。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.evidence_requirement_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P1",
+      "name": "证据需求规则结构化覆盖率",
+      "description": "东林资料清单是否转成 evidence requirement。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.confirmation_trigger_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P1",
+      "name": "人工确认触发规则结构化覆盖率",
+      "description": "会计政策、重要性、抽凭、工商核查等确认点是否结构化。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.incremental_update_rule_structuring_coverage",
+      "group": "东林规则结构化覆盖",
+      "level": "P2",
+      "name": "增量更新规则结构化覆盖率",
+      "description": "分批资料处理原则和留痕字段是否结构化。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.workflow_step_execution_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P0",
+      "name": "工作流步骤执行覆盖率",
+      "description": "当前项目是否执行了 workflow_definition 中的步骤。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.route_task_generation_rate",
+      "group": "东林规则执行覆盖",
+      "level": "P0",
+      "name": "路由任务生成率",
+      "description": "当前项目是否从账套生成 workpaper_tasks。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.route_explanation_log_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P2",
+      "name": "路由解释日志覆盖率",
+      "description": "每个路由任务是否记录匹配标题、headers、cell mapping 摘要。",
+      "target": ">=0.95",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.validation_suite_execution_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P1",
+      "name": "校验规则执行覆盖率",
+      "description": "validation_suite 中定义的校验是否在当前项目执行。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.evidence_requirement_execution_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P1",
+      "name": "证据需求执行覆盖率",
+      "description": "当前项目是否生成 evidence_items。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.evidence_matching_execution_rate",
+      "group": "东林规则执行覆盖",
+      "level": "P2",
+      "name": "证据匹配执行率",
+      "description": "当前项目是否对客户资料进行匹配并产生日志。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.confirmation_queue_execution_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P1",
+      "name": "人工确认队列生成覆盖率",
+      "description": "当前项目是否生成东林要求的人工确认项。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.confirmation_prompt_delivery_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P2",
+      "name": "人工确认提示交付覆盖率",
+      "description": "确认项是否输出到用户可见报告或 UI/API。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.confirmation_decision_gate_coverage",
+      "group": "东林规则执行覆盖",
+      "level": "P2",
+      "name": "未确认阻断规则覆盖率",
+      "description": "高风险未确认事项是否有阻断执行的规则和日志。",
+      "target": ">=1.00",
+      "unit": "ratio"
+    },
+    {
+      "id": "donglin_coverage.label_availability_rate",
+      "group": "东林规则验证覆盖",
+      "level": "P2",
+      "name": "规则验证标签可用率",
+      "description": "是否具备路由、证据、确认、审计规则 golden labels 来验证覆盖质量。",
+      "target": ">=0.90",
+      "unit": "ratio"
+    }
+  ]
+}

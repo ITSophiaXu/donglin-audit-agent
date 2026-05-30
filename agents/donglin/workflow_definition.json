@@ -1,0 +1,48 @@
+{
+  "id": "donglin_workpaper_workflow_v0_1",
+  "name": "东林审计底稿自动填写工作流",
+  "version": "0.1",
+  "principle": "知识文件是规则定义，数据库是项目状态，workspace 是文件事实。",
+  "steps": [
+    {
+      "key": "project_intake",
+      "name": "项目接收与人工确认种子",
+      "outputs": ["project_state", "confirmation_queue"]
+    },
+    {
+      "key": "ledger_normalize",
+      "name": "账套标准化",
+      "outputs": ["normalized/trial_balance.csv", "normalized/journal_entries.csv", "client_data_mappings"]
+    },
+    {
+      "key": "template_route",
+      "name": "模板路由",
+      "outputs": ["workpaper_tasks"]
+    },
+    {
+      "key": "workpaper_fill",
+      "name": "底稿草稿填写与任务包",
+      "outputs": ["outputs/workpapers_draft", "opencode_tasks"]
+    },
+    {
+      "key": "calculation_check",
+      "name": "审计规则与勾稽校验",
+      "outputs": ["validation_results"]
+    },
+    {
+      "key": "evidence_request",
+      "name": "证据状态管理",
+      "outputs": ["evidence_items"]
+    },
+    {
+      "key": "incremental_update",
+      "name": "增量材料更新任务包",
+      "outputs": ["opencode_tasks"]
+    },
+    {
+      "key": "closing_review",
+      "name": "收尾复核任务包",
+      "outputs": ["opencode_tasks"]
+    }
+  ]
+}
