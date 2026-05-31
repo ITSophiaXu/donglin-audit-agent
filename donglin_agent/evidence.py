@@ -7,6 +7,7 @@ from typing import Any
 
 from .db import AgentDB, now
 from .knowledge import KnowledgeBase
+from .material_parser import parse_material
 from .workspace import project_workspace
 
 
@@ -97,6 +98,11 @@ def build_evidence_state(db: AgentDB, project_id: str, kb: KnowledgeBase) -> dic
                 matched += 1
     summary = {"created_evidence_items": created, "matched_evidence_items": matched, "available_input_files": len(available_files)}
     (base / "logs" / "evidence_state_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Parse structured data out of non-ledger materials and save to normalized/
+    parsed_count = _parse_and_save_materials(base, available_files)
+    summary["parsed_material_count"] = parsed_count
+
     return summary
 
 
@@ -185,3 +191,58 @@ def seed_required_confirmations(db: AgentDB, project_id: str) -> dict[str, Any]:
         )
         created += 1
     return {"created_confirmations": created}
+
+
+def _parse_and_save_materials(base: Path, files: list[Path]) -> int:
+    """Parse non-ledger materials and save extracted data to normalized/materials/.
+
+    For each parseable file, runs the appropriate material_parser and writes
+    a JSON file under normalized/materials/{kind}/{stem}.json. The workpaper_writer
+    can then read these to fill additional sheets (D2-2 payroll, A1-5 bank, etc.).
+
+    Returns the number of files successfully parsed.
+    """
+    out_dir = base / "normalized" / "materials"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    parsed = 0
+
+    # Only process real files in inputs/ (skip zip member pseudo-paths)
+    real_files = [f for f in files if "::" not in str(f) and f.suffix.lower() in
+                  {".xlsx", ".xlsm", ".xls", ".csv"}]
+
+    for path in real_files:
+        try:
+            result = parse_material(path)
+        except Exception:
+            continue
+        if result is None:
+            continue
+        kind = result.get("kind", "unknown")
+        kind_dir = out_dir / kind
+        kind_dir.mkdir(parents=True, exist_ok=True)
+        out_path = kind_dir / f"{path.stem}.json"
+        out_path.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2, default=str),
+            encoding="utf-8",
+        )
+        parsed += 1
+
+    # Write index file listing all parsed materials
+    index: list[dict[str, Any]] = []
+    for json_file in sorted(out_dir.rglob("*.json")):
+        if json_file.name == "materials_index.json":
+            continue
+        try:
+            data = json.loads(json_file.read_text(encoding="utf-8"))
+            index.append({
+                "path": str(json_file.relative_to(base)),
+                "kind": data.get("kind"),
+                "source_file": data.get("source_file"),
+            })
+        except Exception:
+            pass
+    (out_dir / "materials_index.json").write_text(
+        json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    return parsed

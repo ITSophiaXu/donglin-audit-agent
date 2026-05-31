@@ -88,7 +88,10 @@ def write_workpapers(db: AgentDB, project_id: str) -> dict[str, Any]:
     fill_km_sheet(wb, trial_balance_rows, writes, project, PatternFill)
     fill_core_detail_sheets(wb, trial_balance_rows, writes, project, PatternFill)
     fill_additional_trial_balance_sheets(wb, trial_balance_rows, writes, project, PatternFill)
-    ensure_dynamic_sheets(wb, trial_balance_rows)
+    fill_z9_sheets(wb, trial_balance_rows, writes, PatternFill)
+    dynamic_labels = ensure_dynamic_sheets(wb, trial_balance_rows)
+    _write_dynamic_sheet_labels(base, project_id, dynamic_labels)
+    fill_material_sheets(wb, base, writes, PatternFill)
     occupied_cells.update((event.sheet, event.cell) for event in writes)
     write_open_confirmations_report(db, project_id)
     blocked_high_risk: list[dict[str, Any]] = []
@@ -649,13 +652,15 @@ def expand_cash_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return expanded
 
 
-def ensure_dynamic_sheets(wb: Any, rows: list[dict[str, Any]]) -> None:
+def ensure_dynamic_sheets(wb: Any, rows: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Clone per-object confirmation/sample sheets and return labels dict for JSON export."""
     specs = [
         ("A6-4|5", count_top_rows(rows, "1122", limit=6, nonzero_only=True)),
         ("A9-6|7", count_top_rows(rows, "1221", limit=7, nonzero_only=True)),
         ("B6-4|5", count_top_rows(rows, "2202", limit=8, nonzero_only=True)),
         ("B11-4|5", count_top_rows(rows, "2241", limit=1, nonzero_only=True)),
     ]
+    labels: dict[str, list[str]] = {}
     for prefix, count in specs:
         if count <= 1:
             continue
@@ -663,14 +668,419 @@ def ensure_dynamic_sheets(wb: Any, rows: list[dict[str, Any]]) -> None:
         if source not in wb.sheetnames:
             continue
         source_idx = wb.sheetnames.index(source)
+        sheet_list: list[str] = [source]
         for idx in range(2, count + 1):
             target = f"{prefix}-{idx}"
-            if target in wb.sheetnames:
+            if target not in wb.sheetnames:
+                clone = wb.copy_worksheet(wb[source])
+                clone.title = target
+                wb._sheets.remove(clone)
+                wb._sheets.insert(source_idx + idx - 1, clone)
+            sheet_list.append(target)
+        labels[prefix] = sheet_list
+    return labels
+
+
+def _write_dynamic_sheet_labels(base: Path, project_id: str, labels: dict[str, list[str]]) -> None:
+    """Write dynamic_sheet_object_labels.json so evaluation metrics can compute 对象一致率."""
+    if not labels:
+        return
+    out_dir = base / "outputs" / "workpapers_draft"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "project_id": project_id,
+        "description": "由 ensure_dynamic_sheets 自动生成，记录每个动态sheet族已创建的sheet列表，供评估对象一致率使用。",
+        "dynamic_sheets": [
+            {"prefix": prefix, "sheet_count": len(sheets), "sheets": sheets}
+            for prefix, sheets in labels.items()
+        ],
+    }
+    path = out_dir / "dynamic_sheet_object_labels.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# --- Z9/summary sheet filling ---
+
+# Map account display name → (account_code_prefixes, balance_sign)
+# sign=1 for assets/expenses (debit-normal), -1 for liabilities/revenue (credit-normal)
+Z9_ACCOUNT_CATEGORIES: list[tuple[str, tuple[str, ...], int]] = [
+    ("货币资金",       ("1001", "1002", "1012"),                          1),
+    ("应收票据",       ("1121",),                                          1),
+    ("应收账款",       ("1122",),                                          1),
+    ("预付款项",       ("1123",),                                          1),
+    ("其他应收款",     ("1221",),                                          1),
+    ("存货",           tuple(str(c) for c in range(1401, 1472)),           1),
+    ("固定资产原值",   ("1601",),                                          1),
+    ("累计折旧",       ("1602",),                                         -1),
+    ("固定资产净值",   ("1601", "1602"),                                   1),
+    ("在建工程",       ("1604",),                                          1),
+    ("无形资产",       ("1701",),                                          1),
+    ("长期待摊费用",   ("1801",),                                          1),
+    ("短期借款",       ("2001",),                                         -1),
+    ("应付账款",       ("2202",),                                         -1),
+    ("预收款项",       ("2203",),                                         -1),
+    ("应付职工薪酬",   ("2211",),                                         -1),
+    ("应交税费",       ("2221",),                                         -1),
+    ("其他应付款",     ("2241",),                                         -1),
+    ("长期借款",       ("2501",),                                         -1),
+    ("实收资本",       ("4001",),                                         -1),
+    ("资本公积",       ("4002",),                                         -1),
+    ("盈余公积",       ("4101",),                                         -1),
+    ("未分配利润",     ("4103", "4104"),                                  -1),
+    ("营业收入",       ("6001", "6051"),                                  -1),
+    ("营业成本",       ("6401", "6402"),                                   1),
+    ("销售费用",       ("6601",),                                          1),
+    ("管理费用",       ("6602",),                                          1),
+    ("财务费用",       ("6603",),                                          1),
+    ("研发费用",       ("6604",),                                          1),
+    ("资产减值损失",   ("6701",),                                          1),
+    ("营业外收入",     ("6301",),                                         -1),
+    ("营业外支出",     ("6711",),                                          1),
+    ("所得税费用",     ("6801",),                                          1),
+]
+
+# Additional name aliases for fuzzy matching Z9 row labels
+_Z9_NAME_ALIASES: dict[str, str] = {
+    "货币资金": "货币资金",
+    "银行存款": "货币资金",
+    "现金": "货币资金",
+    "应收账款净额": "应收账款",
+    "应收账款（净额）": "应收账款",
+    "固定资产净额": "固定资产净值",
+    "固定资产（净额）": "固定资产净值",
+}
+
+
+def _aggregate_by_prefix(rows: list[dict[str, Any]], prefixes: tuple[str, ...], sign: int) -> tuple[float | None, float | None]:
+    """Sum opening/ending balances for all accounts matching any of the prefixes."""
+    total_open: float = 0.0
+    total_end: float = 0.0
+    found = False
+    for row in rows:
+        code = account_code(row)
+        if not any(code.startswith(p) for p in prefixes):
+            continue
+        found = True
+        total_open += float(signed_number(row.get("opening_balance"), sign) or 0)
+        total_end += float(signed_number(row.get("ending_balance"), sign) or 0)
+    if not found:
+        return None, None
+    return (int(total_open) if float(total_open).is_integer() else total_open,
+            int(total_end) if float(total_end).is_integer() else total_end)
+
+
+def fill_z9_sheets(wb: Any, rows: list[dict[str, Any]], writes: list[WriteEvent], fill_type: Any) -> None:
+    """Fill Z9 and Z9.2 summary/trial-balance sheets.
+
+    Strategy:
+      1. Build a lookup: category_name → (opening_sum, ending_sum) from the trial balance.
+      2. Scan each row of Z9/Z9.2, detect account category labels in the first few columns.
+      3. For matched rows, write opening into the 期初未审数 column and ending into 期末未审数 column,
+         then write F = C + D - E formula (调整后期末数).
+
+    Column convention per VBA knowledge: B=期初未审数, C=期末未审数, D=调增, E=调减, F=审计后期末数.
+    We detect columns dynamically from header row to handle template variations.
+    """
+    if not rows:
+        return
+    fill = fill_type(fill_type="solid", fgColor="E2F0D9")
+
+    # Build lookup tables
+    category_opening: dict[str, float | None] = {}
+    category_ending: dict[str, float | None] = {}
+    for cat_name, prefixes, sign in Z9_ACCOUNT_CATEGORIES:
+        opening, ending = _aggregate_by_prefix(rows, prefixes, sign)
+        category_opening[cat_name] = opening
+        category_ending[cat_name] = ending
+
+    for sheet_name in ("Z9", "Z9.2"):
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        _fill_z9_single_sheet(ws, sheet_name, category_opening, category_ending, fill, writes)
+
+
+def _fill_z9_single_sheet(
+    ws: Any,
+    sheet_name: str,
+    category_opening: dict[str, float | None],
+    category_ending: dict[str, float | None],
+    fill: Any,
+    writes: list[WriteEvent],
+) -> None:
+    """Fill one Z9/Z9.2 sheet by scanning rows for known account category labels."""
+    from openpyxl.cell.cell import MergedCell
+
+    # Detect header row and column positions (期初未审数, 期末未审数)
+    opening_col, ending_col, label_col = _detect_z9_columns(ws)
+
+    for row_idx in range(1, ws.max_row + 1):
+        label_cell = ws.cell(row=row_idx, column=label_col)
+        label_text = str(label_cell.value or "").strip()
+        if not label_text:
+            continue
+
+        # Normalize label via aliases
+        canonical = _Z9_NAME_ALIASES.get(label_text, label_text)
+
+        # Try to find matching category (exact or substring)
+        opening = category_opening.get(canonical)
+        ending = category_ending.get(canonical)
+        if opening is None and ending is None:
+            # Substring fallback
+            for cat_name in category_opening:
+                if cat_name in label_text or label_text in cat_name:
+                    opening = category_opening[cat_name]
+                    ending = category_ending[cat_name]
+                    break
+        if opening is None and ending is None:
+            continue
+
+        # Write opening balance
+        for col, val, field in [
+            (opening_col, opening, "opening_unaudited"),
+            (ending_col, ending, "ending_unaudited"),
+        ]:
+            if col is None or val is None:
                 continue
-            clone = wb.copy_worksheet(wb[source])
-            clone.title = target
-            wb._sheets.remove(clone)
-            wb._sheets.insert(source_idx + idx - 1, clone)
+            cell = ws.cell(row=row_idx, column=col)
+            if isinstance(cell, MergedCell):
+                continue
+            if isinstance(cell.value, str) and cell.value.startswith("="):
+                continue  # preserve existing formulas
+            if cell.value not in (None, "", 0):
+                continue  # preserve non-zero existing values
+            cell.value = val
+            cell.fill = fill
+            writes.append(WriteEvent(
+                task_id=0,
+                sheet=sheet_name,
+                cell=cell.coordinate,
+                field=field,
+                value=val,
+                source="z9_aggregated_from_trial_balance",
+            ))
+
+        # Write F = C + D - E formula if F column is detectable
+        if ending_col is not None:
+            f_col = ending_col + 2  # D, E typically follow C; F is C+2
+            f_cell = ws.cell(row=row_idx, column=f_col)
+            if not isinstance(f_cell, MergedCell) and (f_cell.value is None or f_cell.value == ""):
+                c_letter = ws.cell(row_idx, ending_col).column_letter
+                d_letter = ws.cell(row_idx, ending_col + 1).column_letter if ending_col + 1 <= ws.max_column else None
+                e_letter = ws.cell(row_idx, ending_col + 2).column_letter if ending_col + 2 <= ws.max_column else None
+                if d_letter and e_letter:
+                    formula = f"={c_letter}{row_idx}+{d_letter}{row_idx}-{e_letter}{row_idx}"
+                    f_cell.value = formula
+
+
+def _detect_z9_columns(ws: Any) -> tuple[int | None, int | None, int]:
+    """Scan first 10 rows to detect column indices for 期初未审数, 期末未审数, label."""
+    opening_col: int | None = None
+    ending_col: int | None = None
+    label_col: int = 2  # default: column B is the label
+
+    for row_idx in range(1, min(ws.max_row + 1, 12)):
+        for col_idx in range(1, min(ws.max_column + 1, 20)):
+            val = str(ws.cell(row=row_idx, column=col_idx).value or "").strip()
+            if "期初未审数" in val or "年初未审数" in val or "期初余额" in val:
+                opening_col = col_idx
+            elif "期末未审数" in val or "期末余额" in val:
+                ending_col = col_idx
+            elif val in ("科目名称", "项目", "会计科目", "审计项目"):
+                label_col = col_idx
+        if opening_col and ending_col:
+            break
+
+    # Fallback to VBA-documented positions: B=期初(col2), C=期末(col3)
+    if opening_col is None:
+        opening_col = 2
+    if ending_col is None:
+        ending_col = 3
+
+    return opening_col, ending_col, label_col
+
+
+def fill_material_sheets(wb: Any, base: Path, writes: list[WriteEvent], fill_type: Any) -> None:
+    """Fill workpaper sheets from parsed non-ledger materials (payroll, bank, fixed assets, aging, VAT).
+
+    Reads normalized/materials/ JSON files written by evidence._parse_and_save_materials().
+    """
+    materials_dir = base / "normalized" / "materials"
+    if not materials_dir.exists():
+        return
+    fill = fill_type(fill_type="solid", fgColor="DCE6F1")
+
+    for json_file in sorted(materials_dir.rglob("*.json")):
+        if json_file.name == "materials_index.json":
+            continue
+        try:
+            parsed = json.loads(json_file.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        kind = parsed.get("kind")
+        data = parsed.get("data") or {}
+        source = f"material_parser/{json_file.name}"
+
+        if kind == "payroll":
+            _fill_payroll_sheets(wb, data, writes, fill, source)
+        elif kind == "bank_statement":
+            _fill_bank_statement_sheet(wb, data, writes, fill, source)
+        elif kind == "fixed_assets":
+            _fill_fixed_assets_sheet(wb, data, writes, fill, source)
+        elif kind == "aging":
+            _fill_aging_sheet(wb, data, writes, fill, source)
+        elif kind == "vat_return":
+            _fill_vat_sheet(wb, data, writes, fill, source)
+
+
+def _fill_payroll_sheets(wb: Any, data: dict[str, Any], writes: list[WriteEvent], fill: Any, source: str) -> None:
+    """Fill D2-2 (应付职工薪酬明细) from payroll data."""
+    from openpyxl.cell.cell import MergedCell
+    for sheet_name in ("D2-2", "D3-2"):
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        field_map = [
+            ("total_salary", "应发工资合计"),
+            ("net_salary",   "实发工资合计"),
+            ("social_security_employer", "社保（单位部分）"),
+            ("housing_fund_employer",    "公积金（单位部分）"),
+        ]
+        for field, label in field_map:
+            val = data.get(field)
+            if val is None:
+                continue
+            # Scan column B for matching label, write to col C/D
+            for row_idx in range(1, ws.max_row + 1):
+                b_val = str(ws.cell(row=row_idx, column=2).value or "")
+                if label in b_val:
+                    target = ws.cell(row=row_idx, column=4)
+                    if isinstance(target, MergedCell) or (target.value not in (None, "", 0)):
+                        continue
+                    target.value = val
+                    target.fill = fill
+                    writes.append(WriteEvent(task_id=0, sheet=sheet_name, cell=target.coordinate,
+                                             field=field, value=val, source=source))
+                    break
+
+
+def _fill_bank_statement_sheet(wb: Any, data: dict[str, Any], writes: list[WriteEvent], fill: Any, source: str) -> None:
+    """Supplement A1-4 (银行存款明细) with ending balances from bank statement."""
+    from openpyxl.cell.cell import MergedCell
+    if "A1-4" not in wb.sheetnames:
+        return
+    ws = wb["A1-4"]
+    accounts = data.get("accounts") or []
+    for row_idx in range(9, ws.max_row + 1):
+        name_cell_val = str(ws.cell(row=row_idx, column=2).value or "")
+        if not name_cell_val:
+            break
+        # Match against parsed account names
+        for acc in accounts:
+            acc_name = acc.get("account_name", "")
+            if not acc_name or acc_name not in name_cell_val and name_cell_val not in acc_name:
+                continue
+            # Col 19 = ending balance per fill_bank_sheet convention
+            target = ws.cell(row=row_idx, column=19)
+            if isinstance(target, MergedCell) or (target.value not in (None, "", 0)):
+                continue
+            target.value = acc.get("ending_balance")
+            target.fill = fill
+            writes.append(WriteEvent(task_id=0, sheet="A1-4", cell=target.coordinate,
+                                     field="ending_balance", value=acc.get("ending_balance"), source=source))
+
+
+def _fill_fixed_assets_sheet(wb: Any, data: dict[str, Any], writes: list[WriteEvent], fill: Any, source: str) -> None:
+    """Write totals to A24-3 (固定资产) summary from fixed assets schedule."""
+    from openpyxl.cell.cell import MergedCell
+    for sheet_name in ("A24-3", "A24"):
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        field_map = [
+            ("original_cost_total",            "账面原值", 3),
+            ("accumulated_depreciation_total",  "累计折旧", 4),
+            ("net_book_value_total",            "账面净值", 5),
+        ]
+        for field, label, col in field_map:
+            val = data.get(field)
+            if val is None:
+                continue
+            for row_idx in range(1, ws.max_row + 1):
+                b_val = str(ws.cell(row=row_idx, column=2).value or "")
+                if "合计" in b_val or "小计" in b_val:
+                    target = ws.cell(row=row_idx, column=col)
+                    if isinstance(target, MergedCell) or (target.value not in (None, "", 0)):
+                        continue
+                    target.value = val
+                    target.fill = fill
+                    writes.append(WriteEvent(task_id=0, sheet=sheet_name, cell=target.coordinate,
+                                             field=field, value=val, source=source))
+                    break
+
+
+def _fill_aging_sheet(wb: Any, data: dict[str, Any], writes: list[WriteEvent], fill: Any, source: str) -> None:
+    """Write aging bucket totals to A6-3 or B6-3 (账龄分析)."""
+    from openpyxl.cell.cell import MergedCell
+    aging_col_map = [
+        ("total",      "合计",     3),
+        ("within_1yr", "1年以内",  4),
+        ("1_to_2yr",   "1-2年",    5),
+        ("2_to_3yr",   "2-3年",    6),
+        ("over_3yr",   "3年以上",  7),
+    ]
+    for sheet_name in ("A6-3", "B6-3", "A9-3", "B11-3"):
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        for row_idx in range(1, ws.max_row + 1):
+            b_val = str(ws.cell(row=row_idx, column=2).value or "")
+            if "合计" not in b_val and "小计" not in b_val:
+                continue
+            for field, _, col in aging_col_map:
+                val = data.get(field)
+                if val is None:
+                    continue
+                target = ws.cell(row=row_idx, column=col)
+                if isinstance(target, MergedCell) or (target.value not in (None, "", 0)):
+                    continue
+                target.value = val
+                target.fill = fill
+                writes.append(WriteEvent(task_id=0, sheet=sheet_name, cell=target.coordinate,
+                                         field=field, value=val, source=source))
+            break
+
+
+def _fill_vat_sheet(wb: Any, data: dict[str, Any], writes: list[WriteEvent], fill: Any, source: str) -> None:
+    """Write VAT return totals to B17-2 or S1 (增值税) sheet."""
+    from openpyxl.cell.cell import MergedCell
+    for sheet_name in ("B17-2", "S1", "S2"):
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        field_label_col = [
+            ("taxable_sales",   "应税销售额",   4),
+            ("output_tax",      "销项税额",     4),
+            ("input_tax",       "进项税额",     4),
+            ("tax_payable",     "应纳税额",     4),
+            ("carryover_credit","留抵税额",     4),
+        ]
+        for field, label, col in field_label_col:
+            val = data.get(field)
+            if val is None:
+                continue
+            for row_idx in range(1, ws.max_row + 1):
+                row_text = " ".join(str(ws.cell(row=row_idx, column=c).value or "") for c in range(1, 4))
+                if label in row_text:
+                    target = ws.cell(row=row_idx, column=col)
+                    if isinstance(target, MergedCell) or (target.value not in (None, "", 0)):
+                        continue
+                    target.value = val
+                    target.fill = fill
+                    writes.append(WriteEvent(task_id=0, sheet=sheet_name, cell=target.coordinate,
+                                             field=field, value=val, source=source))
+                    break
 
 
 def update_project_headers(wb: Any, project: dict[str, Any]) -> None:

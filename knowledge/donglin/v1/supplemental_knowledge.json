@@ -6,7 +6,7 @@
     {
       "key": "work_logic_unaudited_flow",
       "title": "东林审计工作系统_工作逻辑与未审数填写流程",
-      "path": "source_docs/东林审计工作系统_工作逻辑与未审数填写流程(2).md",
+      "path": "source_docs/东林审计工作系统_工作逻辑与未审数填写流程.md",
       "knowledge_domains": [
         "workflow",
         "km_mapping",
@@ -18,7 +18,7 @@
     {
       "key": "index_system_analysis",
       "title": "东林审计工作系统_索引体系分析报告",
-      "path": "source_docs/东林审计工作系统_索引体系分析报告(2).md",
+      "path": "source_docs/东林审计工作系统_索引体系分析报告.md",
       "knowledge_domains": [
         "template_routing",
         "index_system",
@@ -41,13 +41,26 @@
     {
       "key": "vba_tie_out_complete",
       "title": "东林操作系统_VBA与勾稽关系全集",
-      "path": "source_docs/东林操作系统_VBA与勾稽关系全集(2).md",
+      "path": "source_docs/东林操作系统_VBA与勾稽关系全集.md",
       "knowledge_domains": [
         "vba_distribution",
         "date_distribute",
         "self_check",
         "formula_tie_out",
         "z9_z6_zk3_flow"
+      ]
+    },
+    {
+      "key": "material_workpaper_mapping",
+      "title": "审计底稿填写材料需求与流程",
+      "path": "source_docs/审计底稿填写材料需求与流程.md",
+      "knowledge_domains": [
+        "evidence_requirements",
+        "material_to_workpaper_mapping",
+        "filling_levels",
+        "multi_year_value",
+        "dynamic_sheet_objects",
+        "filling_flow"
       ]
     }
   ],
@@ -81,6 +94,18 @@
       "source_doc": "column_fill_guide",
       "rule_type": "write_policy",
       "summary": "逐列填表指南区分账套导入、手工填入、公式自动、需要核查、勾稽关联；公式区原则上不手改。"
+    },
+    {
+      "id": "material_evidence_mapping",
+      "source_doc": "material_workpaper_mapping",
+      "rule_type": "evidence_requirements",
+      "summary": "只有账套可填：KM/A1-2/A6-2/A9-2/B6-2/B11-2/C1-2等明细底稿。多年账套增加：趋势分析/比较表/期初余额追溯。其他材料对应：工资表→D2-2/D3-2，银行对账单→A1-5，询证函→A6-4|5/B6-4|5，合同→X-2函证对象，申报表→B17-2。"
+    },
+    {
+      "id": "dynamic_sheet_structure",
+      "source_doc": "material_workpaper_mapping",
+      "rule_type": "dynamic_sheet",
+      "summary": "动态sheet命名规律：X-4|5-N（函证/替代，N=对象数），X-6|7-N（其他往来），X-6-N（存货抽样）。三层结构：X-2全部对象→X-3选中对象汇总→X-4|5-N每对象一个sheet。对象一致率=X-4|5-N对象列表与X-3汇总表是否一致。"
     }
   ]
 }
